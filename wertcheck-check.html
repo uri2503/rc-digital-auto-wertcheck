@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Auto-Wertcheck · Freischalten</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #12141A; --surface: #1A1D26;
+    --blue: #0EA5E9; --blue-dim: #0369A1;
+    --blue-glow: rgba(14,165,233,0.10);
+    --blue-border: rgba(14,165,233,0.22);
+    --green: #4ade80; --red: #f87171;
+    --text: #F8FAFC; --text-muted: #8896A8;
+    --border: rgba(255,255,255,0.08);
+  }
+  html, body { min-height: 100%; background: var(--bg); color: var(--text); font-family: 'Inter', sans-serif; -webkit-font-smoothing: antialiased; }
+  body { display: flex; flex-direction: column; align-items: center; padding: 2rem 1.5rem 3rem; text-align: center; }
+  .logo { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 1.75rem; }
+  .logo-mark { width: 30px; height: 30px; background: var(--blue); border-radius: 7px; display: flex; align-items: center; justify-content: center; font-size: 14px; }
+  .logo-text { font-size: 0.9rem; font-weight: 700; }
+  .logo-text span { color: var(--blue); font-weight: 400; }
+
+  .icon { width: 60px; height: 60px; background: var(--blue-glow); border: 1px solid var(--blue-border); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.6rem; margin: 0 auto 1.1rem; }
+  h1 { font-size: 1.3rem; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 0.4rem; line-height: 1.2; }
+  .sub { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 1.5rem; line-height: 1.6; max-width: 300px; }
+
+  /* Step 1: Email check */
+  .step { width: 100%; max-width: 360px; }
+
+  input[type="email"] { width: 100%; padding: 0.85rem 1rem; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; color: var(--text); font-size: 0.9rem; font-family: 'Inter', sans-serif; margin-bottom: 0.5rem; outline: none; }
+  input[type="email"]:focus { border-color: var(--blue); }
+  .err { font-size: 0.75rem; color: var(--red); min-height: 1.2rem; margin-bottom: 0.5rem; text-align: left; }
+
+  .btn-pay { width: 100%; padding: 0.9rem; background: var(--blue); color: #fff; border: none; border-radius: 10px; font-size: 0.92rem; font-weight: 700; font-family: 'Inter', sans-serif; cursor: pointer; transition: background 0.2s; margin-bottom: 0.6rem; }
+  .btn-pay:hover { background: var(--blue-dim); }
+  .btn-pay:disabled { opacity: 0.6; cursor: default; }
+
+  /* Credit-Anzeige */
+  .credit-box { background: rgba(74,222,128,0.07); border: 1px solid rgba(74,222,128,0.25); border-radius: 12px; padding: 1.1rem; margin-bottom: 1.25rem; }
+  .credit-count { font-size: 2rem; font-weight: 800; color: var(--green); letter-spacing: -0.03em; line-height: 1; }
+  .credit-label { font-size: 0.75rem; color: var(--text-muted); margin-top: 0.2rem; }
+
+  /* Paket-Karten */
+  .package-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1rem 1.1rem; margin-bottom: 0.7rem; text-align: left; cursor: pointer; transition: border-color 0.2s; }
+  .package-card.featured { border-color: var(--blue-border); background: rgba(14,165,233,0.05); }
+  .package-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.3rem; }
+  .package-title { font-size: 0.92rem; font-weight: 700; }
+  .package-price { font-size: 1.1rem; font-weight: 800; color: var(--blue); }
+  .package-desc { font-size: 0.75rem; color: var(--text-muted); }
+  .package-tag { display: inline-block; font-size: 0.6rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--green); background: rgba(74,222,128,0.12); padding: 0.15rem 0.5rem; border-radius: 100px; margin-bottom: 0.3rem; }
+
+  .includes { width: 100%; display: flex; flex-direction: column; gap: 0.4rem; margin: 1rem 0 1.25rem; text-align: left; }
+  .include-item { font-size: 0.78rem; color: var(--text-muted); display: flex; align-items: center; gap: 0.5rem; }
+  .include-item .check { color: var(--green); flex-shrink: 0; }
+
+  .note { font-size: 0.7rem; color: var(--text-muted); margin-top: 1rem; line-height: 1.6; max-width: 340px; }
+  .note a { color: var(--blue); text-decoration: none; }
+
+  #step2 { display: none; }
+  .loading-spinner { width: 28px; height: 28px; border: 3px solid rgba(14,165,233,0.2); border-top-color: var(--blue); border-radius: 50%; animation: spin 0.8s linear infinite; margin: 1rem auto; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+
+<div class="logo">
+  <div class="logo-mark">🔍</div>
+  <div class="logo-text">Auto<span>·Wertcheck</span></div>
+</div>
+
+<!-- STEP 1: E-Mail eingeben -->
+<div class="step" id="step1">
+  <div class="icon">🔓</div>
+  <h1>Bewertung freischalten</h1>
+  <p class="sub">Gib deine E-Mail ein — wir prüfen ob du noch Guthaben hast.</p>
+
+  <input type="email" id="emailInput" placeholder="deine@email.de" onkeydown="if(event.key==='Enter') checkCredits()">
+  <div class="err" id="errMsg"></div>
+  <button class="btn-pay" id="checkBtn" onclick="checkCredits()">Weiter →</button>
+
+  <div class="note">
+    🔒 Wir speichern nur deine E-Mail und dein Guthaben.<br>
+    <a href="demo.html">← Demo nochmal ansehen</a>
+  </div>
+</div>
+
+<!-- STEP 2: Credits anzeigen ODER Pakete -->
+<div class="step" id="step2">
+  <div id="creditDisplay"></div>
+
+  <div id="packagesWrap" style="width:100%;"></div>
+
+  <div class="note">
+    Mit der Zahlung stimmst du unserer <a href="datenschutz.html">Datenschutzerklärung</a> zu.<br>
+    <a href="impressum.html">Impressum</a> ·
+    <span style="cursor:pointer;color:var(--blue);" onclick="goBack()">← Andere E-Mail</span>
+  </div>
+</div>
+
+<script>
+var userEmail = '';
+
+function checkCredits() {
+  var email = document.getElementById('emailInput').value.trim();
+  var btn = document.getElementById('checkBtn');
+  var err = document.getElementById('errMsg');
+  err.textContent = '';
+
+  if (!email || email.indexOf('@') === -1) {
+    err.textContent = 'Bitte eine gültige E-Mail eingeben.';
+    return;
+  }
+
+  userEmail = email;
+  btn.disabled = true;
+  btn.textContent = 'Prüfe Guthaben...';
+
+  fetch('https://ysqzdqazcgyuzdorauiq.supabase.co/rest/v1/wertcheck_credits?email=eq.' + encodeURIComponent(email) + '&select=credits',
+    { headers: { 'apikey': 'sb_publishable_v4kXJa0y-2EHsCFPqBFHfg_QvzKLnt2' } }
+  )
+  .then(function(r) { return r.json(); })
+  .then(function(data) {
+    var credits = (data && data[0] && data[0].credits) || 0;
+    showStep2(credits);
+  })
+  .catch(function() {
+    showStep2(0);
+  });
+}
+
+function showStep2(credits) {
+  document.getElementById('step1').style.display = 'none';
+  document.getElementById('step2').style.display = 'block';
+
+  var creditDisplay = document.getElementById('creditDisplay');
+  var packagesWrap = document.getElementById('packagesWrap');
+
+  if (credits > 0) {
+    creditDisplay.innerHTML =
+      '<div class="credit-box">' +
+        '<div class="credit-count">' + credits + '</div>' +
+        '<div class="credit-label">Bewertung' + (credits === 1 ? '' : 'en') + ' verfügbar</div>' +
+      '</div>';
+    packagesWrap.innerHTML =
+      '<button class="btn-pay" onclick="window.location.href=\\'tool.html\\'" style="margin-bottom:0.5rem;">Jetzt Bewertung starten →</button>' +
+      '<div style="text-align:center;font-size:0.78rem;color:var(--text-muted);margin:0.75rem 0 0.5rem;">Mehr Guthaben benötigt?</div>' +
+      packageCardSingle();
+  } else {
+    creditDisplay.innerHTML =
+      '<h1 style="margin-bottom:0.4rem;">Kein Guthaben mehr</h1>' +
+      '<p class="sub">Wähle ein Paket um loszulegen.</p>';
+    packagesWrap.innerHTML = packageCardStart() + packageCardSingle();
+  }
+}
+
+function packageCardStart() {
+  return '<div class="package-card featured" onclick="startCheckout(\\'start\\')">' +
+    '<div class="package-tag">Beliebt</div>' +
+    '<div class="package-top">' +
+      '<div class="package-title">Start-Paket</div>' +
+      '<div class="package-price">€ 6,99</div>' +
+    '</div>' +
+    '<div class="package-desc">2 Bewertungen · ideal für Kauf + Verkauf · € 3,50/Stück</div>' +
+  '</div>';
+}
+
+function packageCardSingle() {
+  return '<div class="package-card" onclick="startCheckout(\\'single\\')">' +
+    '<div class="package-top">' +
+      '<div class="package-title">Einzelbewertung</div>' +
+      '<div class="package-price">€ 4,99</div>' +
+    '</div>' +
+    '<div class="package-desc">1 weitere Bewertung</div>' +
+  '</div>';
+}
+
+function startCheckout(type) {
+  document.getElementById('packagesWrap').innerHTML = '<div class="loading-spinner"></div><div style="font-size:0.8rem;color:var(--text-muted);">Weiterleitung zu Stripe...</div>';
+
+  fetch('https://ysqzdqazcgyuzdorauiq.supabase.co/functions/v1/wertcheck-checkout', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: userEmail, type: type })
+  })
+  .then(function(r) { return r.json(); })
+  .then(function(data) {
+    if (data.url) {
+      window.location.href = data.url;
+    } else {
+      document.getElementById('packagesWrap').innerHTML = '<div class="err" style="text-align:center;">Fehler: ' + (data.error || 'Unbekannt') + '</div>' + packageCardStart() + packageCardSingle();
+    }
+  })
+  .catch(function() {
+    document.getElementById('packagesWrap').innerHTML = '<div class="err" style="text-align:center;">Verbindungsfehler.</div>' + packageCardStart() + packageCardSingle();
+  });
+}
+
+function goBack() {
+  document.getElementById('step2').style.display = 'none';
+  document.getElementById('step1').style.display = 'block';
+  document.getElementById('emailInput').value = userEmail;
+}
+</script>
+
+</body>
+</html>

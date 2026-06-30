@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Auto-Wertcheck · Demo</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #12141A; --surface: #1A1D26;
+    --blue: #0EA5E9; --blue-dim: #0369A1;
+    --blue-glow: rgba(14,165,233,0.10);
+    --blue-border: rgba(14,165,233,0.22);
+    --green: #4ade80; --amber: #fbbf24; --red: #f87171;
+    --text: #F8FAFC; --text-muted: #8896A8;
+    --border: rgba(255,255,255,0.08);
+  }
+  html, body { height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: 'Inter', sans-serif; -webkit-font-smoothing: antialiased; }
+  .slider { display: flex; width: 400%; height: 100%; transition: transform 0.4s cubic-bezier(0.4,0,0.2,1); }
+  .screen { width: 25%; height: 100%; display: flex; flex-direction: column; overflow: hidden; }
+
+  .top-bar { display: flex; align-items: center; justify-content: space-between; padding: 1rem 1.5rem 0.75rem; flex-shrink: 0; }
+  .logo { display: flex; align-items: center; gap: 0.5rem; }
+  .logo-mark { width: 26px; height: 26px; background: var(--blue); border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 12px; }
+  .logo-text { font-size: 0.85rem; font-weight: 700; }
+  .logo-text span { color: var(--blue); font-weight: 400; }
+  .dots { display: flex; gap: 6px; align-items: center; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--border); transition: all 0.3s; }
+  .dot.active { background: var(--blue); width: 18px; border-radius: 3px; }
+
+  .content { flex: 1; padding: 1rem 1.5rem 0; display: flex; flex-direction: column; overflow: hidden; gap: 0.6rem; }
+
+  .case-intro { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.25rem; }
+  .case-num { font-size: 0.62rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-muted); }
+  .type-badge { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.7rem; font-weight: 700; padding: 0.22rem 0.65rem; border-radius: 100px; }
+  .type-badge.buy  { background: rgba(14,165,233,0.12); color: var(--blue); border: 1px solid var(--blue-border); }
+  .type-badge.sell { background: rgba(251,191,36,0.12); color: var(--amber); border: 1px solid rgba(251,191,36,0.25); }
+  .type-badge.trade{ background: rgba(74,222,128,0.12); color: var(--green); border: 1px solid rgba(74,222,128,0.25); }
+
+  .case-title { font-size: 1.2rem; font-weight: 800; letter-spacing: -0.02em; }
+  .case-sub   { font-size: 0.72rem; color: var(--text-muted); margin-bottom: 0.25rem; }
+
+  /* Preis-Range Anzeige */
+  .price-range {
+    background: var(--surface); border: 1px solid var(--blue-border);
+    border-radius: 12px; padding: 1rem 1.1rem; text-align: center;
+  }
+  .price-range-label { font-size: 0.65rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.5rem; }
+  .price-range-value { font-size: 1.6rem; font-weight: 800; color: var(--blue); letter-spacing: -0.02em; }
+  .price-range-bar { height: 6px; background: rgba(255,255,255,0.08); border-radius: 3px; margin: 0.6rem 0 0.4rem; position: relative; overflow: hidden; }
+  .price-range-fill { position: absolute; height: 100%; background: linear-gradient(90deg, var(--amber), var(--blue), var(--green)); border-radius: 3px; }
+  .price-range-marker { position: absolute; top: -3px; width: 12px; height: 12px; background: #fff; border: 2px solid var(--blue); border-radius: 50%; transform: translateX(-50%); }
+  .price-range-note { font-size: 0.68rem; color: var(--text-muted); }
+
+  .results { display: flex; flex-direction: column; gap: 0.5rem; flex: 1; overflow: hidden; }
+  .result-item { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 0.75rem 0.9rem; display: flex; align-items: flex-start; gap: 0.65rem; }
+  .result-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; margin-top: 0.35rem; }
+  .result-dot.gruen { background: var(--green); }
+  .result-dot.gelb  { background: var(--amber); }
+  .result-dot.blau  { background: var(--blue); }
+  .result-area { font-size: 0.68rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 0.15rem; }
+  .result-text { font-size: 0.78rem; color: var(--text); line-height: 1.5; }
+
+  .fazit { border-radius: 10px; padding: 0.85rem 1rem; flex-shrink: 0; background: rgba(14,165,233,0.07); border: 1px solid var(--blue-border); }
+  .fazit-label { font-size: 0.62rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 0.25rem; color: var(--blue); }
+  .fazit-text { font-size: 0.8rem; color: var(--text); line-height: 1.5; }
+
+  .bottom-bar { padding: 0.75rem 1.5rem 1.25rem; flex-shrink: 0; }
+  .btn-next { width: 100%; padding: 0.85rem; background: var(--blue); color: #fff; border: none; border-radius: 10px; font-size: 0.9rem; font-weight: 700; font-family: 'Inter', sans-serif; cursor: pointer; }
+  .btn-next.green-btn { background: #16a34a; }
+  .skip-link { display: block; text-align: center; font-size: 0.72rem; color: var(--text-muted); margin-top: 0.5rem; cursor: pointer; }
+
+  .choice-cards { display: flex; flex-direction: column; gap: 0.75rem; margin-top: 0.5rem; }
+  .choice-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1rem 1.1rem; text-decoration: none; color: inherit; display: flex; align-items: center; justify-content: space-between; }
+  .choice-card.primary { border-color: var(--blue-border); background: rgba(14,165,233,0.05); }
+  .choice-left { display: flex; align-items: center; gap: 0.75rem; }
+  .choice-icon { font-size: 1.4rem; }
+  .choice-title { font-size: 0.88rem; font-weight: 700; margin-bottom: 0.1rem; }
+  .choice-sub   { font-size: 0.72rem; color: var(--text-muted); }
+  .choice-arrow { color: var(--blue); }
+
+  .cta-note { font-size: 0.7rem; color: var(--text-muted); text-align: center; margin-top: 0.75rem; line-height: 1.5; }
+  .cta-note span { color: var(--green); font-weight: 600; }
+  .cta-header { margin-bottom: 0.5rem; }
+  .cta-header h2 { font-size: 1.3rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
+  .cta-header p { font-size: 0.82rem; color: var(--text-muted); margin-top: 0.35rem; }
+</style>
+</head>
+<body>
+
+<div class="slider" id="slider">
+
+  <!-- ══════ SCREEN 1: Verkauf — VW Golf ══════ -->
+  <div class="screen">
+    <div class="top-bar">
+      <div class="logo">
+        <div class="logo-mark">🔍</div>
+        <div class="logo-text">Auto<span>·Wertcheck</span></div>
+      </div>
+      <div class="dots"><div class="dot active"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+    </div>
+
+    <div class="content">
+      <div class="case-intro">
+        <span class="case-num">Beispiel 1 von 3</span>
+        <span class="type-badge sell">🟡 Verkauf</span>
+      </div>
+      <div class="case-title">VW Golf 7, Bj. 2018</div>
+      <div class="case-sub">125.000 km · 1.5 TSI · Comfortline</div>
+
+      <div class="price-range">
+        <div class="price-range-label">Fairer Marktwert</div>
+        <div class="price-range-value">13.200 – 14.800 €</div>
+        <div class="price-range-bar">
+          <div class="price-range-fill" style="left:0;width:100%;"></div>
+          <div class="price-range-marker" style="left:55%;"></div>
+        </div>
+        <div class="price-range-note">Empfohlener Angebotspreis: 14.200 €</div>
+      </div>
+
+      <div class="results">
+        <div class="result-item">
+          <div class="result-dot gruen"></div>
+          <div><div class="result-area">Marktvergleich</div><div class="result-text">23 ähnliche Fahrzeuge im Umkreis 100 km gefunden. Durchschnittspreis liegt bei 14.100 €.</div></div>
+        </div>
+        <div class="result-item">
+          <div class="result-dot blau"></div>
+          <div><div class="result-area">Ausstattung</div><div class="result-text">Navi, Sitzheizung und Einparkhilfe heben den Wert um ca. +400 € gegenüber Basisausstattung.</div></div>
+        </div>
+        <div class="result-item">
+          <div class="result-dot gelb"></div>
+          <div><div class="result-area">Kilometerstand</div><div class="result-text">Leicht überdurchschnittlich für das Baujahr — wirkt sich mit ca. -300 € auf den Wert aus.</div></div>
+        </div>
+      </div>
+
+      <div class="fazit">
+        <div class="fazit-label">KI-Empfehlung</div>
+        <div class="fazit-text">Setze den Angebotspreis bei <strong>14.200 €</strong> an — das lässt Verhandlungsspielraum und bleibt im fairen Marktbereich.</div>
+      </div>
+    </div>
+
+    <div class="bottom-bar">
+      <button class="btn-next" onclick="goTo(1)">Nächstes Beispiel →</button>
+    </div>
+  </div>
+
+  <!-- ══════ SCREEN 2: Kauf — BMW 3er ══════ -->
+  <div class="screen">
+    <div class="top-bar">
+      <div class="logo">
+        <div class="logo-mark">🔍</div>
+        <div class="logo-text">Auto<span>·Wertcheck</span></div>
+      </div>
+      <div class="dots"><div class="dot"></div><div class="dot active"></div><div class="dot"></div><div class="dot"></div></div>
+    </div>
+
+    <div class="content">
+      <div class="case-intro">
+        <span class="case-num">Beispiel 2 von 3</span>
+        <span class="type-badge buy">🔵 Kauf</span>
+      </div>
+      <div class="case-title">BMW 3er Touring, Bj. 2020</div>
+      <div class="case-sub">Inserat-Preis: 28.900 € · 62.000 km</div>
+
+      <div class="price-range">
+        <div class="price-range-label">Fairer Marktwert</div>
+        <div class="price-range-value">25.400 – 27.100 €</div>
+        <div class="price-range-bar">
+          <div class="price-range-fill" style="left:0;width:100%;"></div>
+          <div class="price-range-marker" style="left:88%;"></div>
+        </div>
+        <div class="price-range-note">Inserat liegt 1.800 € über fairem Wert</div>
+      </div>
+
+      <div class="results">
+        <div class="result-item">
+          <div class="result-dot gelb"></div>
+          <div><div class="result-area">Preisvergleich</div><div class="result-text">18 vergleichbare BMW 3er Touring liegen im Schnitt bei 26.200 € — das Inserat ist überdurchschnittlich teuer.</div></div>
+        </div>
+        <div class="result-item">
+          <div class="result-dot blau"></div>
+          <div><div class="result-area">Verhandlungsbasis</div><div class="result-text">Mit diesen Daten hast du eine fundierte Basis um 1.500–2.000 € Rabatt zu fordern.</div></div>
+        </div>
+        <div class="result-item">
+          <div class="result-dot gruen"></div>
+          <div><div class="result-area">Zustand & Historie</div><div class="result-text">Scheckheftgepflegt, ein Vorbesitzer — Wert wird positiv beeinflusst.</div></div>
+        </div>
+      </div>
+
+      <div class="fazit">
+        <div class="fazit-label">KI-Empfehlung</div>
+        <div class="fazit-text">Biete <strong>26.500 €</strong> — das ist fair für beide Seiten und liegt im realistischen Marktbereich.</div>
+      </div>
+    </div>
+
+    <div class="bottom-bar">
+      <button class="btn-next" onclick="goTo(2)">Nächstes Beispiel →</button>
+      <span class="skip-link" onclick="goTo(0)">← Zurück</span>
+    </div>
+  </div>
+
+  <!-- ══════ SCREEN 3: Inzahlungnahme — Audi A4 ══════ -->
+  <div class="screen">
+    <div class="top-bar">
+      <div class="logo">
+        <div class="logo-mark">🔍</div>
+        <div class="logo-text">Auto<span>·Wertcheck</span></div>
+      </div>
+      <div class="dots"><div class="dot"></div><div class="dot"></div><div class="dot active"></div><div class="dot"></div></div>
+    </div>
+
+    <div class="content">
+      <div class="case-intro">
+        <span class="case-num">Beispiel 3 von 3</span>
+        <span class="type-badge trade">🟢 Inzahlungnahme</span>
+      </div>
+      <div class="case-title">Audi A4 Avant, Bj. 2016</div>
+      <div class="case-sub">Händler-Angebot: 9.500 € · 138.000 km</div>
+
+      <div class="price-range">
+        <div class="price-range-label">Fairer Marktwert</div>
+        <div class="price-range-value">10.800 – 12.300 €</div>
+        <div class="price-range-bar">
+          <div class="price-range-fill" style="left:0;width:100%;"></div>
+          <div class="price-range-marker" style="left:15%;"></div>
+        </div>
+        <div class="price-range-note">Händler-Angebot liegt 1.800 € unter fairem Wert</div>
+      </div>
+
+      <div class="results">
+        <div class="result-item">
+          <div class="result-dot gelb"></div>
+          <div><div class="result-area">Inzahlungnahme-Check</div><div class="result-text">Das Angebot liegt deutlich unter dem privaten Verkaufswert. Üblich bei Inzahlungnahme, aber verhandelbar.</div></div>
+        </div>
+        <div class="result-item">
+          <div class="result-dot blau"></div>
+          <div><div class="result-area">Privatverkauf-Alternative</div><div class="result-text">Bei Privatverkauf realistisch erzielbar: 10.800–11.500 € — ca. 1.500 € mehr als das Händlerangebot.</div></div>
+        </div>
+        <div class="result-item">
+          <div class="result-dot gruen"></div>
+          <div><div class="result-area">Aufwand-Nutzen</div><div class="result-text">Privatverkauf bedeutet mehr Aufwand — wäge Zeit gegen die Preisdifferenz ab.</div></div>
+        </div>
+      </div>
+
+      <div class="fazit">
+        <div class="fazit-label">KI-Empfehlung</div>
+        <div class="fazit-text">Verhandle beim Händler mindestens <strong>10.500 €</strong> — oder verkaufe privat für mehr Ertrag bei mehr Aufwand.</div>
+      </div>
+    </div>
+
+    <div class="bottom-bar">
+      <button class="btn-next" onclick="goTo(3)">Jetzt meine Bewertung starten →</button>
+      <span class="skip-link" onclick="goTo(1)">← Zurück</span>
+    </div>
+  </div>
+
+  <!-- ══════ SCREEN 4: CTA ══════ -->
+  <div class="screen">
+    <div class="top-bar">
+      <div class="logo">
+        <div class="logo-mark">🔍</div>
+        <div class="logo-text">Auto<span>·Wertcheck</span></div>
+      </div>
+      <div class="dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot active"></div></div>
+    </div>
+
+    <div class="content">
+      <div class="cta-header">
+        <h2>Du hast gesehen<br>wie es funktioniert.</h2>
+        <p>Bereit für deine eigene Bewertung?</p>
+      </div>
+
+      <div class="choice-cards">
+        <a href="check.html" class="choice-card primary">
+          <div class="choice-left">
+            <div class="choice-icon">🔍</div>
+            <div>
+              <div class="choice-title">Meine Bewertung starten</div>
+              <div class="choice-sub">1 Bewertung kostenlos · Volldossier € 9,99</div>
+            </div>
+          </div>
+          <div class="choice-arrow">→</div>
+        </a>
+        <a href="index.html" class="choice-card">
+          <div class="choice-left">
+            <div class="choice-icon">←</div>
+            <div>
+              <div class="choice-title">Zur Übersicht</div>
+              <div class="choice-sub">Nochmal alles nachlesen</div>
+            </div>
+          </div>
+          <div class="choice-arrow">→</div>
+        </a>
+      </div>
+
+      <div class="cta-note">
+        <span>✓ Keine Anmeldung</span> · Kein Abo · Einmalig bezahlen<br>
+        Ein Tool von <a href="https://mein-auto-assistent.de" style="color:var(--blue);text-decoration:none;">Mein-Auto-Assistent.de</a>
+      </div>
+    </div>
+
+    <div class="bottom-bar">
+      <button class="btn-next green-btn" onclick="window.location.href='check.html'">Für € 9,99 zur Bewertung →</button>
+      <span class="skip-link" onclick="goTo(2)">← Zurück</span>
+    </div>
+  </div>
+
+</div>
+
+<script>
+var current = 0;
+function goTo(n) {
+  current = n;
+  document.getElementById('slider').style.transform = 'translateX(-' + (n * 25) + '%)';
+  var allDots = document.querySelectorAll('.dot');
+  for (var i = 0; i < allDots.length; i++) {
+    var dotIdx = i % 4;
+    allDots[i].className = 'dot' + (dotIdx === current ? ' active' : '');
+  }
+}
+var startX = 0;
+document.addEventListener('touchstart', function(e) { startX = e.touches[0].clientX; });
+document.addEventListener('touchend', function(e) {
+  var diff = startX - e.changedTouches[0].clientX;
+  if (Math.abs(diff) > 50) {
+    if (diff > 0 && current < 3) goTo(current + 1);
+    if (diff < 0 && current > 0) goTo(current - 1);
+  }
+});
+</script>
+
+</body>
+</html>
