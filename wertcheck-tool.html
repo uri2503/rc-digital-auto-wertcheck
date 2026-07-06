@@ -6,438 +6,9 @@
   <title>AutoAI · Mein Auto-Assistent</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js">
-
-// ── FOTO UPLOAD & ANALYSE ─────────────────────────────────────────────────────
-let fotoDateien = [];
-
-function fotoDragOver(e) {
-  e.preventDefault();
-  document.getElementById('foto-drop-area').classList.add('dragover');
-}
-function fotoDragLeave(e) {
-  document.getElementById('foto-drop-area').classList.remove('dragover');
-}
-function fotoDrop(e) {
-  e.preventDefault();
-  document.getElementById('foto-drop-area').classList.remove('dragover');
-  fotoHinzufuegen([...e.dataTransfer.files]);
-}
-function fotoAusgewaehlt(e) {
-  fotoHinzufuegen([...e.target.files]);
-  e.target.value = '';
-}
-
-async function fotoHinzufuegen(files) {
-  const erlaubt = files.filter(f => f.type.startsWith('image/'));
-  const verbleibend = 10 - fotoDateien.length;
-  const neu = erlaubt.slice(0, verbleibend);
-  if (erlaubt.length > verbleibend) toast('Max. 10 Fotos — ' + (erlaubt.length - verbleibend) + ' ignoriert');
-  if (neu.length === 0) return;
-
-  // Fortschrittsbalken anzeigen
-  const wrap = document.getElementById('foto-progress-wrap');
-  const fill = document.getElementById('foto-progress-fill');
-  const text = document.getElementById('foto-progress-text');
-  const count = document.getElementById('foto-progress-count');
-  wrap.classList.add('visible');
-  fill.style.width = '0%';
-  text.textContent = 'Komprimiere Fotos...';
-
-  // Jedes Foto einzeln komprimieren mit Fortschritt
-  for (let i = 0; i < neu.length; i++) {
-    count.textContent = (i + 1) + ' / ' + neu.length;
-    fill.style.width = Math.round(((i + 1) / neu.length) * 100) + '%';
-    text.textContent = 'Komprimiere: ' + neu[i].name.substring(0, 30);
-    await new Promise(r => setTimeout(r, 10)); // UI update
-    fotoDateien.push(neu[i]);
-  }
-
-  fill.style.width = '100%';
-  text.textContent = neu.length + ' Fotos bereit';
-  count.textContent = fotoDateien.length + ' gesamt';
-  setTimeout(() => wrap.classList.remove('visible'), 2000);
-
-  fotoGridAktualisieren();
-  document.getElementById('foto-analyse-btn').disabled = fotoDateien.length === 0;
-  schaetzeGroesse();
-}
-
-function fotoGridAktualisieren() {
-  const grid = document.getElementById('foto-grid');
-  if (fotoDateien.length === 0) { grid.innerHTML = ''; return; }
-  grid.innerHTML = fotoDateien.map((f, i) => `
-    <div class="foto-thumb">
-      <img src="${URL.createObjectURL(f)}" alt="Foto ${i+1}">
-      <button class="foto-thumb-del" onclick="fotoLoeschen(${i})">&#10005;</button>
-    </div>`).join('');
-}
-
-function fotoLoeschen(idx) {
-  fotoDateien.splice(idx, 1);
-  fotoGridAktualisieren();
-  document.getElementById('foto-analyse-btn').disabled = fotoDateien.length === 0;
-  schaetzeGroesse();
-}
-
-// Qualitätsstufen für Komprimierung
-const FOTO_QUALITAET = {
-  hoch:    { maxW: 1920, maxH: 1920, quality: 0.92 },  // ~400-600KB
-  mittel:  { maxW: 1280, maxH: 1280, quality: 0.82 },  // ~150-250KB
-  niedrig: { maxW: 800,  maxH: 800,  quality: 0.70 },  // ~60-100KB
-};
-
-function getFotoQualitaet() {
-  return FOTO_QUALITAET[document.getElementById('foto-qualitaet')?.value || 'mittel'];
-}
-
-async function fotoZuBase64(file) {
-  const { maxW, maxH, quality } = getFotoQualitaet();
-  return new Promise((res, rej) => {
-    const img = new Image();
-    const url = URL.createObjectURL(file);
-    img.onload = () => {
-      // Skalierung berechnen
-      let w = img.width, h = img.height;
-      if (w > maxW || h > maxH) {
-        const ratio = Math.min(maxW / w, maxH / h);
-        w = Math.round(w * ratio);
-        h = Math.round(h * ratio);
-      }
-      const canvas = document.createElement('canvas');
-      canvas.width = w; canvas.height = h;
-      const ctx = canvas.getContext('2d');
-      ctx.drawImage(img, 0, 0, w, h);
-      URL.revokeObjectURL(url);
-      const b64 = canvas.toDataURL('image/jpeg', quality).split(',')[1];
-      res(b64);
-    };
-    img.onerror = rej;
-    img.src = url;
-  });
-}
-
-// Dateigroesse schaetzen
-function schaetzeGroesse() {
-  if (fotoDateien.length === 0) return;
-  const { maxW, maxH, quality } = getFotoQualitaet();
-  const approxKB = Math.round((maxW * maxH * quality * 0.07) / 1024);
-  const totalKB = approxKB * fotoDateien.length;
-  const el = document.getElementById('foto-groesse-info');
-  if (el) el.textContent = '~' + (totalKB > 1024 ? (totalKB/1024).toFixed(1) + ' MB' : totalKB + ' KB') + ' geschätzt (' + fotoDateien.length + ' Fotos)';
-}
-
-async function fotoAnalysieren() {
-  if (fotoDateien.length === 0) { toast('Bitte zuerst Fotos hochladen'); return; }
-  const btn = document.getElementById('foto-analyse-btn');
-  btn.disabled = true;
-  btn.textContent = 'KI analysiert Fotos...';
-  const resultBox = document.getElementById('analyse-result');
-  resultBox.classList.add('visible');
-  document.getElementById('analyse-text').innerHTML = '<div class="dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div><span class="dots-label">Analysiere ' + fotoDateien.length + ' Fotos...</span></div>';
-
-  try {
-    // Fotos mit Fortschrittsbalken komprimieren
-    const wrap = document.getElementById('foto-progress-wrap');
-    const fill = document.getElementById('foto-progress-fill');
-    const text = document.getElementById('foto-progress-text');
-    const count = document.getElementById('foto-progress-count');
-    wrap.classList.add('visible');
-    fill.style.width = '0%';
-    text.textContent = 'Bereite Fotos für KI vor...';
-
-    const base64Fotos = [];
-    for (let i = 0; i < fotoDateien.length; i++) {
-      text.textContent = 'Komprimiere Foto ' + (i+1) + ' von ' + fotoDateien.length;
-      count.textContent = (i+1) + ' / ' + fotoDateien.length;
-      fill.style.width = Math.round(((i+1) / fotoDateien.length) * 60) + '%';
-      await new Promise(r => setTimeout(r, 10));
-      base64Fotos.push(await fotoZuBase64(fotoDateien[i]));
-    }
-    text.textContent = 'Sende an KI...';
-    fill.style.width = '75%';
-
-    // Bildinhalt für API vorbereiten
-    const imageContent = base64Fotos.map((b64, i) => ({
-      type: 'image',
-      source: { type: 'base64', media_type: fotoDateien[i].type || 'image/jpeg', data: b64 }
-    }));
-
-    const prompt = `Du bist ein erfahrener KFZ-Sachverständiger. Analysiere diese ${fotoDateien.length} Fahrzeugfotos detailliert.
-
-Gib deine Analyse in folgendem Format aus:
-
-🚗 FAHRZEUGIDENTIFIKATION
-Marke: [Marke]
-Modell: [Modell und Baureihe]
-Baujahr (geschätzt): [Jahr oder Bereich]
-Farbe: [genaue Farbbeschreibung]
-Karosserieform: [Limousine/Kombi/SUV/etc.]
-
-⭐ ZUSTANDSBEWERTUNG
-Gesamtzustand: [Sehr gut / Gut / Befriedigend / Reparaturbedürftig / Bastlerfahrzeug]
-Karosserie: [Beschreibung]
-Lackierung: [Beschreibung mit Mängeln]
-Innenraum: [Beschreibung falls sichtbar]
-Felgen/Reifen: [Beschreibung falls sichtbar]
-
-🔍 FESTGESTELLTE MÄNGEL
-[Liste aller sichtbaren Mängel, Schäden, Roststellen, Dellen etc.]
-
-✅ ERKANNTE AUSSTATTUNG
-[Liste aller auf den Fotos erkennbaren Ausstattungsmerkmale]
-
-💡 BEWERTUNGSEMPFEHLUNG
-[2-3 Sätze zur Gesamteinschätzung und Verkaufsstrategie]`;
-
-    const response = await fetch(PROXY_ENDPOINT, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        model: 'claude-sonnet-4-6',
-        max_tokens: 1500,
-        messages: [{
-          role: 'user',
-          content: [...imageContent, { type: 'text', text: prompt }]
-        }]
-      })
-    });
-
-    const data = await response.json();
-    if (data.error) throw new Error(data.error.message || JSON.stringify(data.error));
-    const analyseText = data.content?.[0]?.text || 'Analyse fehlgeschlagen';
-
-    document.getElementById('analyse-text').textContent = analyseText;
-    window._analyseText = analyseText;
-
-    // Felder automatisch ausfüllen
-    fotoFelderAusfuellen(analyseText);
-    fill.style.width = '100%';
-    text.textContent = 'Analyse abgeschlossen!';
-    setTimeout(() => wrap.classList.remove('visible'), 2000);
-    toast('Analyse abgeschlossen — Felder wurden ausgefüllt');
-
-  } catch(e) {
-    document.getElementById('analyse-text').textContent = 'Fehler: ' + e.message;
-    toast('Fehler bei der Analyse: ' + e.message);
-  } finally {
-    btn.disabled = false;
-    btn.textContent = '&#128269; KI-Fahrzeuganalyse wiederholen';
-  }
-}
-
-function fotoFelderAusfuellen(text) {
-  // Marke extrahieren
-  const markeMatch = text.match(/Marke:\s*([^
-]+)/);
-  if (markeMatch) {
-    const marke = markeMatch[1].trim();
-    const sel = document.getElementById('b-marke');
-    const opt = [...sel.options].find(o => o.value.toLowerCase() === marke.toLowerCase() || marke.toLowerCase().includes(o.value.toLowerCase()));
-    if (opt) sel.value = opt.value;
-  }
-
-  // Modell extrahieren
-  const modellMatch = text.match(/Modell[^:]*:\s*([^
-]+)/);
-  if (modellMatch) setVal('b-modell', modellMatch[1].trim());
-
-  // Baujahr extrahieren
-  const baujMatch = text.match(/Baujahr[^:]*:\s*(\d{4})/);
-  if (baujMatch) setVal('b-baujahr', baujMatch[1]);
-
-  // Farbe extrahieren
-  const farbeMatch = text.match(/Farbe:\s*([^
-]+)/);
-  if (farbeMatch) setVal('b-farbe', farbeMatch[1].trim());
-
-  // Zustand extrahieren und im Select setzen
-  const zustandMatch = text.match(/Gesamtzustand:\s*([^
-]+)/);
-  if (zustandMatch) {
-    const z = zustandMatch[1].trim().toLowerCase();
-    const sel = document.getElementById('b-zustand');
-    const opt = [...sel.options].find(o => o.value.toLowerCase().includes(z) || z.includes(o.value.toLowerCase().split(' ')[0]));
-    if (opt) sel.value = opt.value;
-  }
-
-  // Ausstattung als Chips aktivieren
-  const ausstSection = text.match(/ERKANNTE AUSSTATTUNG
-([\s\S]*?)(?:
-
-|💡|$)/);
-  if (ausstSection) {
-    const chips = document.querySelectorAll('#b-chips .chip');
-    chips.forEach(chip => {
-      const name = chip.textContent.toLowerCase();
-      if (ausstSection[1].toLowerCase().includes(name)) {
-        chip.classList.add('active');
-      }
-    });
-  }
-
-  // Beschreibung aus Mängeln
-  const maengelMatch = text.match(/FESTGESTELLTE MÄNGEL
-([\s\S]*?)(?:
-
-|✅|$)/);
-  if (maengelMatch && maengelMatch[1].trim()) {
-    const current = val('b-beschreibung');
-    if (!current) setVal('b-beschreibung', maengelMatch[1].trim());
-  }
-}
-
-function analyseKopieren() {
-  if (window._analyseText) {
-    navigator.clipboard.writeText(window._analyseText).then(() => toast('Analyse kopiert'));
-  }
-}
-
-// ── STAMMDATEN ────────────────────────────────────────────────────────────────
-async function loadAllStammdaten() {
-  await Promise.all([
-    loadStammdaten('marken'),
-    loadStammdaten('zustand'),
-    loadStammdaten('ausstattung')
-  ]);
-}
-
-async function loadStammdaten(type) {
-  const table = 'stammdaten_' + type;
-  const listEl = document.getElementById('list-' + type);
-  try {
-    const order = type === 'zustand' ? '?order=sortierung.asc' : type === 'ausstattung' ? '?order=kategorie.asc,sortierung.asc' : '?order=marke.asc';
-    const data = await sbFetch(table + order);
-    if (!data || data.length === 0) {
-      listEl.innerHTML = '<div style="color:var(--muted);font-size:13px;">Noch keine Einträge</div>';
-      return;
-    }
-
-    if (type === 'marken') {
-      listEl.innerHTML = data.map(r => `
-        <div class="stamm-item">
-          <span>${r.marke}</span>
-          <button class="stamm-del" onclick="deleteStammdaten('marken','${r.id}','list-marken', '${r.marke}')">&#10005;</button>
-        </div>`).join('');
-      // Update selects
-      updateMarkenSelects(data.map(r => r.marke));
-
-    } else if (type === 'zustand') {
-      listEl.innerHTML = data.map(r => `
-        <div class="stamm-item">
-          <span style="flex:1">${r.bezeichnung}</span>
-          <button class="stamm-del" onclick="deleteStammdaten('zustand','${r.id}','list-zustand','${r.bezeichnung.replace(/'/g,"\\'")}')">&#10005;</button>
-        </div>`).join('');
-      updateZustandSelects(data.map(r => r.bezeichnung));
-
-    } else if (type === 'ausstattung') {
-      // Group by category
-      const cats = [...new Set(data.map(r => r.kategorie))];
-      listEl.innerHTML = cats.map(cat => `
-        <div style="width:100%;font-size:10px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);margin-top:8px;">${cat}</div>
-        ${data.filter(r => r.kategorie === cat).map(r => `
-          <div class="stamm-item">
-            <span>${r.bezeichnung}</span>
-            <button class="stamm-del" onclick="deleteStammdaten('ausstattung','${r.id}','list-ausstattung','${r.bezeichnung.replace(/'/g,"\\'")}')">&#10005;</button>
-          </div>`).join('')}
-      `).join('');
-      updateChips(data.map(r => r.bezeichnung));
-    }
-  } catch(e) { listEl.innerHTML = '<div style="color:#e88;font-size:13px;">Fehler: ' + e.message + '</div>'; }
-}
-
-async function addStammdaten(type) {
-  const table = 'stammdaten_' + type;
-  let record = {};
-  if (type === 'marken') {
-    const val = document.getElementById('new-marke').value.trim();
-    if (!val) return;
-    record = { marke: val };
-    document.getElementById('new-marke').value = '';
-  } else if (type === 'zustand') {
-    const val = document.getElementById('new-zustand').value.trim();
-    if (!val) return;
-    const existing = document.querySelectorAll('#list-zustand .stamm-item').length;
-    record = { bezeichnung: val, sortierung: existing + 1 };
-    document.getElementById('new-zustand').value = '';
-  } else if (type === 'ausstattung') {
-    const val = document.getElementById('new-ausstattung').value.trim();
-    const kat = document.getElementById('new-ausstattung-kat').value;
-    if (!val) return;
-    const existing = document.querySelectorAll('#list-ausstattung .stamm-item').length;
-    record = { bezeichnung: val, kategorie: kat, sortierung: existing + 1 };
-    document.getElementById('new-ausstattung').value = '';
-  }
-  try {
-    await sbFetch(table, { method: 'POST', body: JSON.stringify(record) });
-    toast('Hinzugefügt');
-    loadStammdaten(type);
-  } catch(e) { toast('Fehler: ' + e.message); }
-}
-
-async function deleteStammdaten(table, id, listId, name) {
-  if (!confirm(name + ' wirklich löschen?')) return;
-  try {
-    await sbFetch('stammdaten_' + table + '?id=eq.' + id, { method: 'DELETE' });
-    toast('Gelöscht');
-    loadStammdaten(table);
-  } catch(e) { toast('Fehler: ' + e.message); }
-}
-
-function updateMarkenSelects(marken) {
-  ['b-marke', 'i-marke'].forEach(id => {
-    const sel = document.getElementById(id);
-    if (!sel) return;
-    const current = sel.value;
-    // Keep existing options, add new ones
-    const existing = [...sel.options].map(o => o.value).filter(v => v);
-    marken.forEach(m => {
-      if (!existing.includes(m)) {
-        const opt = document.createElement('option');
-        opt.value = m; opt.textContent = m;
-        sel.appendChild(opt);
-      }
-    });
-    sel.value = current;
-  });
-}
-
-function updateZustandSelects(zustaende) {
-  const sel = document.getElementById('b-zustand');
-  if (!sel) return;
-  const current = sel.value;
-  // Replace options
-  while (sel.options.length > 1) sel.remove(1);
-  zustaende.forEach(z => {
-    const opt = document.createElement('option');
-    opt.value = z; opt.textContent = z;
-    sel.appendChild(opt);
-  });
-  sel.value = current;
-}
-
-function updateChips(ausstattungen) {
-  ['b-chips', 'i-chips'].forEach(id => {
-    const container = document.getElementById(id);
-    if (!container) return;
-    const existing = [...container.querySelectorAll('.chip')].map(c => c.textContent);
-    ausstattungen.forEach(a => {
-      if (!existing.includes(a)) {
-        const btn = document.createElement('button');
-        btn.className = 'chip';
-        btn.textContent = a;
-        btn.onclick = function() { this.classList.toggle('active'); };
-        container.appendChild(btn);
-      }
-    });
-  });
-}
-
-// Load stammdaten on startup
-document.addEventListener('DOMContentLoaded', () => {
-  loadAllStammdaten();
-});
-
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script>
+// TOTER CODE ENTFERNT (2026-07-06): Dieser Block stand fälschlich im obigen <script src>-Tag
 </script>
   <style>
     :root {
@@ -930,9 +501,42 @@ document.addEventListener('DOMContentLoaded', () => {
 // ── CONFIG ────────────────────────────────────────────────────────────────────
 const SUPABASE_URL      = 'https://ysqzdqazcgyuzdorauiq.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_v4kXJa0y-2EHsCFPqBFHfg_QvzKLnt2';
-const PROXY_ENDPOINT    = SUPABASE_URL + '/functions/v1/claude-proxy';
+const PROXY_ENDPOINT    = SUPABASE_URL + '/functions/v1/wertcheck-analyze';
 const PROXY_SECRET      = 'AutoAI-2026';
 const TABLE             = 'fahrzeug_archiv';
+
+// ── ZUGRIFFSKONTROLLE (E-Mail-Credit bzw. Service-Key für Solo-Testing) ────────
+// wertcheck-analyze prüft serverseitig entweder den Service-Key oder verbraucht
+// atomar ein Guthaben (wertcheck_consume_credit) für die übergebene E-Mail.
+// Eigener Key pro Tool, NICHT wiederverwenden.
+(function() {
+  const params = new URLSearchParams(window.location.search);
+  const svc = params.get('service');
+  if (svc) localStorage.setItem('wertcheck_service_key', svc);
+  const email = params.get('email');
+  if (email) localStorage.setItem('wertcheck_email', email);
+})();
+function getServiceKey() {
+  return localStorage.getItem('wertcheck_service_key') || '';
+}
+function getUserEmail() {
+  return localStorage.getItem('wertcheck_email') || '';
+}
+
+// ── ZUGRIFF PRÜFEN & GGF. AUF CHECK-SEITE UMLEITEN ─────────────────────────────
+if (!getServiceKey() && !getUserEmail()) {
+  window.location.href = 'wertcheck-check.html';
+}
+
+// ── SERVERSEITIGE FEHLER BEHANDELN (z.B. kein Guthaben mehr) ───────────────────
+function handleAnalyzeError(status, data) {
+  if (status === 403) {
+    toast('Kein Guthaben mehr — bitte neu freischalten');
+    setTimeout(() => { window.location.href = 'wertcheck-check.html'; }, 1500);
+    return true;
+  }
+  return false;
+}
 
 // ── STATE ─────────────────────────────────────────────────────────────────────
 let currentPlattform = 'mobile.de';
@@ -995,6 +599,8 @@ async function callClaude(prompt) {
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({
+      service: getServiceKey(),
+      email: getUserEmail(),
       model: 'claude-haiku-4-5-20251001',
       max_tokens: 1000,
       messages: [{ role: 'user', content: prompt }]
@@ -1003,6 +609,7 @@ async function callClaude(prompt) {
   if (res.status === 429) throw new Error('Rate limit erreicht. Bitte kurz warten.');
   if (res.status === 401) throw new Error('Zugriff verweigert.');
   const data = await res.json();
+  if (res.status === 403) { handleAnalyzeError(403, data); throw new Error(data.error || 'Kein Guthaben.'); }
   if (data.error) throw new Error(data.error.message || JSON.stringify(data.error));
   return data.content?.[0]?.text || 'Fehler bei der Verarbeitung.';
 }
@@ -1545,6 +1152,8 @@ Felgen/Reifen: [Beschreibung falls sichtbar]
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
+        service: getServiceKey(),
+        email: getUserEmail(),
         model: 'claude-sonnet-4-6',
         max_tokens: 1500,
         messages: [{
@@ -1553,6 +1162,12 @@ Felgen/Reifen: [Beschreibung falls sichtbar]
         }]
       })
     });
+
+    if (response.status === 403) {
+      const errData = await response.json();
+      handleAnalyzeError(403, errData);
+      throw new Error(errData.error || 'Kein Guthaben.');
+    }
 
     const data = await response.json();
     if (data.error) throw new Error(data.error.message || JSON.stringify(data.error));
@@ -1579,8 +1194,7 @@ Felgen/Reifen: [Beschreibung falls sichtbar]
 
 function fotoFelderAusfuellen(text) {
   // Marke extrahieren
-  const markeMatch = text.match(/Marke:\s*([^
-]+)/);
+  const markeMatch = text.match(/Marke:\s*([^\n]+)/);
   if (markeMatch) {
     const marke = markeMatch[1].trim();
     const sel = document.getElementById('b-marke');
@@ -1589,8 +1203,7 @@ function fotoFelderAusfuellen(text) {
   }
 
   // Modell extrahieren
-  const modellMatch = text.match(/Modell[^:]*:\s*([^
-]+)/);
+  const modellMatch = text.match(/Modell[^:]*:\s*([^\n]+)/);
   if (modellMatch) setVal('b-modell', modellMatch[1].trim());
 
   // Baujahr extrahieren
@@ -1598,13 +1211,11 @@ function fotoFelderAusfuellen(text) {
   if (baujMatch) setVal('b-baujahr', baujMatch[1]);
 
   // Farbe extrahieren
-  const farbeMatch = text.match(/Farbe:\s*([^
-]+)/);
+  const farbeMatch = text.match(/Farbe:\s*([^\n]+)/);
   if (farbeMatch) setVal('b-farbe', farbeMatch[1].trim());
 
   // Zustand extrahieren und im Select setzen
-  const zustandMatch = text.match(/Gesamtzustand:\s*([^
-]+)/);
+  const zustandMatch = text.match(/Gesamtzustand:\s*([^\n]+)/);
   if (zustandMatch) {
     const z = zustandMatch[1].trim().toLowerCase();
     const sel = document.getElementById('b-zustand');
@@ -1613,10 +1224,7 @@ function fotoFelderAusfuellen(text) {
   }
 
   // Ausstattung als Chips aktivieren
-  const ausstSection = text.match(/ERKANNTE AUSSTATTUNG
-([\s\S]*?)(?:
-
-|💡|$)/);
+  const ausstSection = text.match(/ERKANNTE AUSSTATTUNG\n([\s\S]*?)(?:\n\n|💡|$)/);
   if (ausstSection) {
     const chips = document.querySelectorAll('#b-chips .chip');
     chips.forEach(chip => {
@@ -1628,10 +1236,7 @@ function fotoFelderAusfuellen(text) {
   }
 
   // Beschreibung aus Mängeln
-  const maengelMatch = text.match(/FESTGESTELLTE MÄNGEL
-([\s\S]*?)(?:
-
-|✅|$)/);
+  const maengelMatch = text.match(/FESTGESTELLTE MÄNGEL\n([\s\S]*?)(?:\n\n|✅|$)/);
   if (maengelMatch && maengelMatch[1].trim()) {
     const current = val('b-beschreibung');
     if (!current) setVal('b-beschreibung', maengelMatch[1].trim());

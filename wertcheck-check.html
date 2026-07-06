@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Auto-Wertcheck · Freischalten</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -83,7 +83,7 @@
 
   <div class="note">
     🔒 Wir speichern nur deine E-Mail und dein Guthaben.<br>
-    <a href="demo.html">← Demo nochmal ansehen</a>
+    <a href="wertcheck-demo.html">← Demo nochmal ansehen</a>
   </div>
 </div>
 
@@ -94,8 +94,8 @@
   <div id="packagesWrap" style="width:100%;"></div>
 
   <div class="note">
-    Mit der Zahlung stimmst du unserer <a href="datenschutz.html">Datenschutzerklärung</a> zu.<br>
-    <a href="impressum.html">Impressum</a> ·
+    Mit der Zahlung stimmst du unserer <a href="wertcheck-datenschutz.html">Datenschutzerklärung</a> zu.<br>
+    <a href="wertcheck-impressum.html">Impressum</a> ·
     <span style="cursor:pointer;color:var(--blue);" onclick="goBack()">← Andere E-Mail</span>
   </div>
 </div>
@@ -145,7 +145,7 @@ function showStep2(credits) {
         '<div class="credit-label">Bewertung' + (credits === 1 ? '' : 'en') + ' verfügbar</div>' +
       '</div>';
     packagesWrap.innerHTML =
-      '<button class="btn-pay" onclick="window.location.href=\\'tool.html\\'" style="margin-bottom:0.5rem;">Jetzt Bewertung starten →</button>' +
+      '<button class="btn-pay" onclick="window.location.href=\'wertcheck-tool.html?email=\' + encodeURIComponent(userEmail)" style="margin-bottom:0.5rem;">Jetzt Bewertung starten →</button>' +
       '<div style="text-align:center;font-size:0.78rem;color:var(--text-muted);margin:0.75rem 0 0.5rem;">Mehr Guthaben benötigt?</div>' +
       packageCardSingle();
   } else {
@@ -157,7 +157,7 @@ function showStep2(credits) {
 }
 
 function packageCardStart() {
-  return '<div class="package-card featured" onclick="startCheckout(\\'start\\')">' +
+  return '<div class="package-card featured" onclick="startCheckout(\'start\')">' +
     '<div class="package-tag">Beliebt</div>' +
     '<div class="package-top">' +
       '<div class="package-title">Start-Paket</div>' +
@@ -168,7 +168,7 @@ function packageCardStart() {
 }
 
 function packageCardSingle() {
-  return '<div class="package-card" onclick="startCheckout(\\'single\\')">' +
+  return '<div class="package-card" onclick="startCheckout(\'single\')">' +
     '<div class="package-top">' +
       '<div class="package-title">Einzelbewertung</div>' +
       '<div class="package-price">€ 4,99</div>' +

@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Auto-Wertcheck · Zahlung erfolgreich</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -46,7 +46,7 @@ var credits = params.get('credits') || '0';
 if (!sessionId) {
   document.getElementById('content').innerHTML =
     '<div class="icon ok">⚠️</div><h1>Etwas fehlt</h1><p class="sub">Keine Session gefunden. Bitte erneut versuchen.</p>' +
-    '<a href="check.html" class="btn btn-primary">Zurück zur Freischaltung</a>';
+    '<a href="wertcheck-check.html" class="btn btn-primary">Zurück zur Freischaltung</a>';
 } else {
   fetch('https://ysqzdqazcgyuzdorauiq.supabase.co/functions/v1/wertcheck-credit-add', {
     method: 'POST',
@@ -61,8 +61,8 @@ if (!sessionId) {
         '<h1>Zahlung erfolgreich!<br>' + data.credits_added + ' Bewertung' + (data.credits_added == 1 ? '' : 'en') + ' freigeschaltet.</h1>' +
         '<p class="sub">Du kannst jetzt direkt mit deiner Marktwertanalyse starten.</p>' +
         '<div class="info-card"><div class="info-label">Freigeschaltet</div><div class="info-value">✓ Marktanalyse · Inserat · Foto-Tipps · PDF-Dossier</div></div>' +
-        '<a href="tool.html" class="btn btn-primary">Jetzt Bewertung starten →</a>' +
-        '<div class="note">Eine Bestätigungsmail wurde gesendet.<br><a href="impressum.html" style="color:var(--text-muted);">Impressum</a> · <a href="datenschutz.html" style="color:var(--text-muted);">Datenschutz</a></div>';
+        '<a href="wertcheck-tool.html?email=' + encodeURIComponent(data.email || '') + '" class="btn btn-primary">Jetzt Bewertung starten →</a>' +
+        '<div class="note">Eine Bestätigungsmail wurde gesendet.<br><a href="wertcheck-impressum.html" style="color:var(--text-muted);">Impressum</a> · <a href="wertcheck-datenschutz.html" style="color:var(--text-muted);">Datenschutz</a></div>';
     } else {
       document.getElementById('content').innerHTML =
         '<div class="icon ok">⚠️</div><h1>Fehler bei der Freischaltung</h1><p class="sub">' + (data.error || 'Bitte kontaktiere uns.') + '</p>' +
