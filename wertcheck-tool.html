@@ -823,6 +823,12 @@ async function archivSpeichern(prefix) {
   }
 }
 
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) {
+    return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c];
+  });
+}
+
 // ── ARCHIV LADEN ──────────────────────────────────────────────────────────────
 async function loadArchiv() {
   const list = document.getElementById('archiv-list');
@@ -840,26 +846,27 @@ async function loadArchiv() {
       const bTab = r.bewertung_text ? `<button class="archiv-expand-tab active" id="tb-${r.id}" onclick="showTab('${r.id}','b')">Bewertung</button>` : '';
       const iTab = r.inserat_text ? `<button class="archiv-expand-tab ${r.bewertung_text ? '' : 'active'}" id="ti-${r.id}" onclick="showTab('${r.id}','i')">Inserat</button>` : '';
       const initText = r.bewertung_text || r.inserat_text || '';
+      const restoreArg = encodeURIComponent(JSON.stringify(r)).replace(/'/g, '%27');
       return `
       <div class="archiv-card" id="card-${r.id}" style="flex-direction:column;align-items:stretch;">
         <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
           <div class="archiv-info">
-            <div class="archiv-title">${r.marke || ''} ${r.modell || ''} ${r.baujahr ? '(' + r.baujahr + ')' : ''}</div>
+            <div class="archiv-title">${esc(r.marke)} ${esc(r.modell)} ${r.baujahr ? '(' + esc(r.baujahr) + ')' : ''}</div>
             <div class="archiv-meta">
-              ${r.km ? r.km.toLocaleString('de') + ' km' : ''}${r.zustand ? ' · ' + r.zustand.split(' ')[0] : ''}${r.farbe ? ' · ' + r.farbe : ''}${r.ps ? ' · ' + r.ps + ' PS' : ''}
+              ${r.km ? r.km.toLocaleString('de') + ' km' : ''}${r.zustand ? ' · ' + esc(r.zustand.split(' ')[0]) : ''}${r.farbe ? ' · ' + esc(r.farbe) : ''}${r.ps ? ' · ' + esc(r.ps) + ' PS' : ''}
               <br>${new Date(r.created_at).toLocaleDateString('de-DE', {day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})}
               ${r.bewertung_text ? ' · Bewertung' : ''}${r.inserat_text ? ' · Inserat' : ''}
             </div>
           </div>
           <div class="archiv-actions">
             ${eyeBtn}
-            <button class="archiv-btn" onclick="archivWiederherstellen('${r.id}', ${JSON.stringify(r).replace(/"/g,'&quot;')})">&#8617; Laden</button>
+            <button class="archiv-btn" onclick="archivWiederherstellen('${r.id}', '${restoreArg}')">&#8617; Laden</button>
             <button class="archiv-btn red" onclick="archivLoeschen('${r.id}')">&#10005;</button>
           </div>
         </div>
         <div class="archiv-expand" id="expand-${r.id}">
           <div class="archiv-expand-tabs">${bTab}${iTab}</div>
-          <div id="etxt-${r.id}" class="archiv-expand-text">${initText}</div>
+          <div id="etxt-${r.id}" class="archiv-expand-text">${esc(initText)}</div>
         </div>
       </div>`;
     }).join('');
@@ -869,7 +876,10 @@ async function loadArchiv() {
 }
 
 // ── ARCHIV WIEDERHERSTELLEN ───────────────────────────────────────────────────
-function archivWiederherstellen(id, r) {
+function archivWiederherstellen(id, encoded) {
+  var r;
+  try { r = JSON.parse(decodeURIComponent(encoded)); }
+  catch (e) { toast('❌ Eintrag konnte nicht geladen werden.'); return; }
   currentArchivId = id;
   setVal('b-marke', r.marke); setVal('b-modell', r.modell);
   setVal('b-baujahr', r.baujahr); setVal('b-km', r.km);
