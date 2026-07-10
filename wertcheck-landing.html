@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AutoAI · Dein KI-Assistent beim Autokauf & Verkauf</title>
+<style>
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 300; font-display: swap; src: url('inter-300.woff2') format('woff2'); }
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 400; font-display: swap; src: url('inter-400.woff2') format('woff2'); }
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 500; font-display: swap; src: url('inter-500.woff2') format('woff2'); }
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 600; font-display: swap; src: url('inter-600.woff2') format('woff2'); }
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 700; font-display: swap; src: url('inter-700.woff2') format('woff2'); }
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 800; font-display: swap; src: url('inter-800.woff2') format('woff2'); }
+</style>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:          #12141A;
+    --surface:     #1A1D26;
+    --surface2:    #20242F;
+    --blue:        #0EA5E9;
+    --blue-dim:    #0369A1;
+    --blue-glow:   rgba(14,165,233,0.10);
+    --blue-border: rgba(14,165,233,0.22);
+    --green:       #4ade80;
+    --amber:       #fbbf24;
+    --text:        #F8FAFC;
+    --text-muted:  #8896A8;
+    --border:      rgba(255,255,255,0.07);
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1.1rem 2rem;
+    border-bottom: 1px solid var(--border);
+    position: sticky; top: 0;
+    background: rgba(18,20,26,0.96);
+    backdrop-filter: blur(12px);
+    z-index: 100;
+  }
+
+  .nav-logo {
+    display: flex; align-items: center; gap: 0.55rem;
+    text-decoration: none;
+  }
+  .nav-logo-mark {
+    width: 30px; height: 30px;
+    background: var(--blue); border-radius: 7px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+  }
+  .nav-logo-text { font-size: 0.9rem; font-weight: 700; color: var(--text); letter-spacing: -0.02em; }
+  .nav-logo-text span { color: var(--blue); font-weight: 400; }
+
+  .nav-cta {
+    background: var(--blue); color: #fff;
+    font-size: 0.78rem; font-weight: 700;
+    padding: 0.5rem 1.1rem; border-radius: 8px;
+    text-decoration: none; transition: background 0.2s;
+  }
+  .nav-cta:hover { background: var(--blue-dim); }
+
+  .hero {
+    padding: 4.5rem 2rem 3.5rem;
+    max-width: 680px; margin: 0 auto; text-align: center;
+  }
+
+  .hero-badge {
+    display: inline-flex; align-items: center; gap: 0.4rem;
+    font-size: 0.68rem; font-weight: 600; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--blue);
+    background: var(--blue-glow); border: 1px solid var(--blue-border);
+    padding: 0.25rem 0.7rem; border-radius: 100px; margin-bottom: 1.5rem;
+  }
+
+  .hero h1 {
+    font-size: clamp(2rem, 5vw, 3rem);
+    font-weight: 800; line-height: 1.12;
+    letter-spacing: -0.03em; margin-bottom: 1rem;
+  }
+  .hero h1 .accent { color: var(--blue); }
+
+  .hero-sub {
+    font-size: 1rem; color: var(--text-muted);
+    max-width: 480px; margin: 0 auto 2rem;
+    line-height: 1.75; font-weight: 300;
+  }
+
+  .hero-cta-group { display: flex; flex-direction: column; align-items: center; gap: 0.75rem; }
+
+  .btn-primary {
+    background: var(--blue); color: #fff;
+    font-size: 1rem; font-weight: 700;
+    padding: 1rem 2.5rem; border-radius: 12px;
+    text-decoration: none; display: inline-block;
+    transition: background 0.2s, transform 0.15s;
+  }
+  .btn-primary:hover { background: var(--blue-dim); transform: translateY(-1px); }
+
+  .hero-note { font-size: 0.75rem; color: var(--text-muted); }
+  .hero-note span { color: var(--green); font-weight: 600; }
+
+  .trust-bar {
+    border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
+    padding: 1.25rem 2rem; background: var(--surface);
+    display: flex; align-items: center; justify-content: center;
+    gap: 2.5rem; flex-wrap: wrap;
+  }
+  .trust-item { display: flex; align-items: center; gap: 0.4rem; font-size: 0.75rem; color: var(--text-muted); font-weight: 500; }
+
+  .section { padding: 4rem 2rem; max-width: 680px; margin: 0 auto; }
+
+  .section-label {
+    font-size: 0.68rem; font-weight: 600; letter-spacing: 0.14em;
+    text-transform: uppercase; color: var(--blue);
+    margin-bottom: 0.75rem; text-align: center;
+  }
+
+  .section h2 {
+    font-size: clamp(1.5rem, 3.5vw, 2rem);
+    font-weight: 700; letter-spacing: -0.02em;
+    margin-bottom: 2rem; text-align: center; line-height: 1.2;
+  }
+
+  .tools-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+
+  .tool-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 1.25rem;
+    transition: border-color 0.2s, transform 0.15s;
+  }
+  .tool-card:hover { border-color: var(--blue-border); transform: translateY(-2px); }
+
+  .tool-icon { font-size: 1.5rem; margin-bottom: 0.6rem; }
+  .tool-name { font-size: 0.9rem; font-weight: 700; margin-bottom: 0.25rem; }
+  .tool-desc { font-size: 0.78rem; color: var(--text-muted); line-height: 1.5; }
+
+  .pricing-section {
+    padding: 4rem 2rem;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+  .pricing-inner { max-width: 420px; margin: 0 auto; text-align: center; }
+
+  .price-card {
+    background: var(--bg); border: 1px solid var(--blue-border);
+    border-radius: 16px; padding: 2rem; margin-top: 2rem;
+  }
+
+  .price-free {
+    display: inline-flex; align-items: center; gap: 0.4rem;
+    font-size: 0.72rem; font-weight: 600; color: var(--green);
+    background: rgba(74,222,128,0.1); border: 1px solid rgba(74,222,128,0.2);
+    padding: 0.25rem 0.7rem; border-radius: 100px; margin-bottom: 1rem;
+  }
+
+  .price-amount {
+    font-size: 3rem; font-weight: 800; letter-spacing: -0.04em;
+    color: var(--blue); line-height: 1; margin-bottom: 0.25rem;
+  }
+  .price-amount sup { font-size: 1.2rem; font-weight: 600; vertical-align: super; }
+
+  .price-desc { font-size: 0.82rem; color: var(--text-muted); margin-bottom: 1.5rem; line-height: 1.5; }
+
+  .price-includes { text-align: left; display: flex; flex-direction: column; gap: 0.6rem; margin-bottom: 1.75rem; }
+  .price-item { display: flex; align-items: center; gap: 0.6rem; font-size: 0.82rem; }
+  .price-item .check { color: var(--green); flex-shrink: 0; }
+
+  .faq { display: flex; flex-direction: column; gap: 0.75rem; }
+  .faq-item { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1rem 1.25rem; }
+  .faq-q { font-size: 0.88rem; font-weight: 600; margin-bottom: 0.4rem; }
+  .faq-a { font-size: 0.82rem; color: var(--text-muted); line-height: 1.6; }
+
+  .cta-section { padding: 4rem 2rem; text-align: center; max-width: 560px; margin: 0 auto; }
+  .cta-section h2 { font-size: clamp(1.5rem, 3.5vw, 2rem); font-weight: 700; letter-spacing: -0.02em; margin-bottom: 0.75rem; }
+  .cta-section p { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 2rem; }
+
+  footer {
+    border-top: 1px solid var(--border); padding: 1.5rem 2rem;
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem;
+  }
+  .footer-brand { font-size: 0.78rem; color: var(--text-muted); }
+  .footer-brand span { color: var(--blue); }
+  .footer-links { display: flex; gap: 1.5rem; }
+  .footer-links a { font-size: 0.72rem; color: var(--text-muted); text-decoration: none; transition: color 0.2s; }
+  .footer-links a:hover { color: var(--text); }
+
+  @media (max-width: 560px) {
+    .tools-grid { grid-template-columns: 1fr; }
+    .trust-bar { gap: 1.25rem; }
+    footer { flex-direction: column; text-align: center; }
+    .footer-links { justify-content: center; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <a href="index.html" class="nav-logo">
+    <div class="nav-logo-mark">🔍</div>
+    <span class="nav-logo-text">Auto<span>AI</span></span>
+  </a>
+  <a href="index.html" class="nav-cta">Jetzt starten →</a>
+</nav>
+
+<section class="hero">
+  <div class="hero-badge">🤖 KI-Fahrzeugbewertung</div>
+  <h1>Auto kaufen oder verkaufen?<br><span class="accent">KI macht den Preischeck.</span></h1>
+  <p class="hero-sub">
+    Aktueller Marktwert, professionelles Inserat, Foto-Analyse — alles was du brauchst um beim Autokauf oder Verkauf den besten Preis zu machen.
+  </p>
+  <div class="hero-cta-group">
+    <a href="index.html" class="btn-primary">Kostenlos starten →</a>
+    <div class="hero-note"><span>✓ 1 Bewertung kostenlos</span> · Volldossier € 9,99 · Kein Account</div>
+  </div>
+</section>
+
+<div class="trust-bar">
+  <div class="trust-item">⚡ Sofort nutzbar</div>
+  <div class="trust-item">📊 Aktuelle Marktpreise</div>
+  <div class="trust-item">📝 Inserat-Generator</div>
+  <div class="trust-item">📸 Foto-Analyse</div>
+  <div class="trust-item">🇩🇪 Made in Germany</div>
+</div>
+
+<section class="section">
+  <div class="section-label">Was AutoAI kann</div>
+  <h2>Alles für deinen<br>Autokauf oder Verkauf</h2>
+  <div class="tools-grid">
+    <div class="tool-card">
+      <div class="tool-icon">📊</div>
+      <div class="tool-name">Marktwert-Analyse</div>
+      <div class="tool-desc">KI ermittelt den aktuellen Marktpreis basierend auf Modell, Baujahr, Kilometerstand und Ausstattung.</div>
+    </div>
+    <div class="tool-card">
+      <div class="tool-icon">📝</div>
+      <div class="tool-name">Inserat-Generator</div>
+      <div class="tool-desc">Professioneller Anzeigentext für mobile.de, AutoScout24 und Kleinanzeigen — fertig in Sekunden.</div>
+    </div>
+    <div class="tool-card">
+      <div class="tool-icon">📸</div>
+      <div class="tool-name">Foto-Analyse</div>
+      <div class="tool-desc">KI bewertet deine Fahrzeugfotos und gibt Tipps für bessere Verkaufsbilder.</div>
+    </div>
+    <div class="tool-card">
+      <div class="tool-icon">🗂️</div>
+      <div class="tool-name">Fahrzeug-Archiv</div>
+      <div class="tool-desc">Alle bewerteten Fahrzeuge gespeichert — jederzeit abrufbar und vergleichbar.</div>
+    </div>
+  </div>
+</section>
+
+<div class="pricing-section">
+  <div class="pricing-inner">
+    <div class="section-label">Pricing</div>
+    <h2>Transparent & fair</h2>
+    <div class="price-card">
+      <div class="price-free">✓ 1 Bewertung kostenlos</div>
+      <div class="price-amount"><sup>€</sup>9<span style="font-size:1.5rem;">,99</span></div>
+      <div class="price-desc">Einmalig · kein Abo · kein Account nötig<br>Erste Bewertung immer kostenlos</div>
+      <div class="price-includes">
+        <div class="price-item"><span class="check">✓</span> Vollständige Marktwert-Analyse</div>
+        <div class="price-item"><span class="check">✓</span> Inserate für alle Plattformen</div>
+        <div class="price-item"><span class="check">✓</span> KI Foto-Analyse & Tipps</div>
+        <div class="price-item"><span class="check">✓</span> PDF-Dossier zum Download</div>
+        <div class="price-item"><span class="check">✓</span> Fahrzeug-Archiv unlimitiert</div>
+      </div>
+      <a href="index.html" class="btn-primary" style="width:100%;text-align:center;display:block;">Jetzt kostenlos starten →</a>
+    </div>
+  </div>
+</div>
+
+<section class="section">
+  <div class="section-label">Häufige Fragen</div>
+  <h2>Alles was du<br>wissen musst</h2>
+  <div class="faq">
+    <div class="faq-item">
+      <div class="faq-q">Wie genau ist die Marktwertanalyse?</div>
+      <div class="faq-a">Die KI analysiert aktuelle Marktdaten und gibt einen realistischen Preiskorridor. Für seltene Fahrzeuge oder Oldtimer empfehlen wir zusätzlich das Klassiker Wertdossier.</div>
+    </div>
+    <div class="faq-item">
+      <div class="faq-q">Was ist kostenlos?</div>
+      <div class="faq-a">Die erste vollständige Fahrzeugbewertung ist kostenlos. Weitere Analysen und das PDF-Dossier kosten einmalig € 9,99.</div>
+    </div>
+    <div class="faq-item">
+      <div class="faq-q">Für welche Plattformen werden Inserate erstellt?</div>
+      <div class="faq-a">mobile.de, AutoScout24 und Kleinanzeigen.de — jeweils optimiert für die jeweiligen Anforderungen der Plattform.</div>
+    </div>
+    <div class="faq-item">
+      <div class="faq-q">Brauche ich ein Konto?</div>
+      <div class="faq-a">Nein. Kein Account, keine Anmeldung — du startest direkt.</div>
+    </div>
+  </div>
+</section>
+
+<section class="cta-section">
+  <h2>Fairer Preis.<br>Professionelles Inserat.</h2>
+  <p>Erste Bewertung kostenlos — in 60 Sekunden weißt du was dein Auto wert ist.</p>
+  <a href="index.html" class="btn-primary">Jetzt kostenlos starten →</a>
+  <div style="margin-top:1rem;font-size:0.75rem;color:var(--text-muted);">
+    Ein Tool von <a href="https://mein-auto-assistent.de" style="color:var(--blue);text-decoration:none;">Mein-Auto-Assistent.de</a>
+  </div>
+</section>
+
+<footer>
+  <div class="footer-brand">© 2026 <span>AutoAI</span> · Mein-Auto-Assistent.de</div>
+  <div class="footer-links">
+    <a href="wertcheck-impressum.html">Impressum</a>
+    <a href="wertcheck-datenschutz.html">Datenschutz</a>
+    <a href="https://mein-auto-assistent.de">← Zum Hub</a>
+  </div>
+</footer>
+
+</body>
+</html>
