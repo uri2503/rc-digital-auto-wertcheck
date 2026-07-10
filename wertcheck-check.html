@@ -101,7 +101,7 @@
   <div id="packagesWrap" style="width:100%;"></div>
 
   <div class="note">
-    Mit der Zahlung stimmst du unserer <a href="wertcheck-datenschutz.html">Datenschutzerklärung</a> zu.<br>
+    Mit der Zahlung stimmst du unserer <a href="wertcheck-datenschutz.html">Datenschutzerklärung</a> und den <a href="wertcheck-agb.html">AGB</a> zu.<br>
     <a href="wertcheck-impressum.html">Impressum</a> ·
     <span style="cursor:pointer;color:var(--blue);" onclick="goBack()">← Andere E-Mail</span>
   </div>
@@ -170,7 +170,7 @@ function packageCardStart() {
       '<div class="package-title">Start-Paket</div>' +
       '<div class="package-price">€ 6,99</div>' +
     '</div>' +
-    '<div class="package-desc">2 Bewertungen · ideal für Kauf + Verkauf · € 3,50/Stück</div>' +
+    '<div class="package-desc">2 Bewertungen · ideal für Kauf + Verkauf · € 3,50/Stück · inkl. MwSt.</div>' +
   '</div>';
 }
 
@@ -180,17 +180,32 @@ function packageCardSingle() {
       '<div class="package-title">Einzelbewertung</div>' +
       '<div class="package-price">€ 4,99</div>' +
     '</div>' +
-    '<div class="package-desc">1 weitere Bewertung</div>' +
+    '<div class="package-desc">1 weitere Bewertung · inkl. MwSt.</div>' +
   '</div>';
 }
 
+var pendingCheckoutType = null;
+
 function startCheckout(type) {
+  pendingCheckoutType = type;
+  var wrap = document.getElementById('packagesWrap');
+  wrap.innerHTML =
+    '<div style="text-align:left;background:#f7f7f7;border-radius:8px;padding:14px 16px;margin-bottom:12px">' +
+      '<label style="display:flex;gap:10px;align-items:flex-start;cursor:pointer;font-size:11.5px;color:#555;line-height:1.5">' +
+        '<input type="checkbox" id="wcConsent" onchange="document.getElementById(\'wcConfirmBtn\').disabled=!this.checked" style="margin-top:2px;flex-shrink:0;width:17px;height:17px">' +
+        '<span>Ich stimme ausdrücklich zu, dass mit der Bereitstellung der digitalen Analyse vor Ablauf der Widerrufsfrist begonnen wird, und bestätige, dass ich dadurch mein Widerrufsrecht verliere (§&nbsp;356 Abs.&nbsp;5 BGB).</span>' +
+      '</label>' +
+    '</div>' +
+    '<button class="btn-pay" id="wcConfirmBtn" disabled onclick="confirmCheckout()">Weiter zur Zahlung →</button>';
+}
+
+function confirmCheckout() {
   document.getElementById('packagesWrap').innerHTML = '<div class="loading-spinner"></div><div style="font-size:0.8rem;color:var(--text-muted);">Weiterleitung zu Stripe...</div>';
 
   fetch('https://ysqzdqazcgyuzdorauiq.supabase.co/functions/v1/wertcheck-checkout', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email: userEmail, type: type })
+    body: JSON.stringify({ email: userEmail, type: pendingCheckoutType })
   })
   .then(function(r) { return r.json(); })
   .then(function(data) {
